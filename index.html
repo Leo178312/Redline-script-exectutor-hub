@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120909">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="REDLINE">
+<link rel="manifest" href="manifest.webmanifest">
+<title>REDLINE — Lua Workspace</title>
+<style>
+:root{color-scheme:dark;--bg:#100909;--panel:#1b1111;--panel2:#090707;--line:#512020;--red:#ef3434;--muted:#a99b9b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#291010,var(--bg) 55%);color:#f7eeee;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#120909ed;backdrop-filter:blur(12px);z-index:2}
+.brand{font-weight:900;letter-spacing:2px;font-size:25px;color:#ff4949}.sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:2px}
+.pill{font-size:11px;border:1px solid #285e3d;color:#8be0a7;border-radius:99px;padding:6px 9px}
+main{max-width:1000px;margin:auto;padding:16px;display:grid;gap:14px}.panel{background:linear-gradient(145deg,#211313,#160d0d);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 10px 30px #0005}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+h2{font-size:15px;margin:0 0 10px;color:#ff7777;letter-spacing:.5px}
+button,select,input{font:inherit}button{border:1px solid #682626;border-radius:11px;padding:11px 14px;background:#2a1717;color:#fff;font-weight:650;cursor:pointer}
+button.primary{background:linear-gradient(135deg,#d92929,#8f1515);border-color:#f04b4b}
+button:active{transform:scale(.98)}button.small{padding:8px 10px;font-size:13px}
+input,select,textarea{width:100%;background:#090707;border:1px solid #512020;border-radius:10px;color:#f7eeee;padding:11px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#ed4545}
+#editor{font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:260px;resize:vertical;tab-size:2}
+#console{background:#080606;border:1px solid #3e1b1b;border-radius:10px;min-height:90px;max-height:220px;overflow:auto;padding:10px;font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;color:#cfc2c2}
+.muted{color:var(--muted);font-size:12px;line-height:1.5}.scripts{display:grid;gap:8px}.scriptitem{display:flex;gap:8px;align-items:center}.scriptitem button:first-child{flex:1;text-align:left}
+footer{text-align:center;color:#8f7c7c;font-size:11px;padding:5px 18px calc(18px + env(safe-area-inset-bottom))}
+.notice{border-left:3px solid #e53b3b;padding:9px 11px;background:#281111;border-radius:7px;color:#e8caca;font-size:12px;line-height:1.5}
+@media(min-width:760px){main{grid-template-columns:1fr 290px;align-items:start} .editorpanel{grid-row:span 2}#editor{min-height:440px}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">REDLINE</div><div class="sub">LUA SCRIPT WORKSPACE · iPAD EDITION</div></div><span class="pill">LOCAL WORKSPACE</span></header>
+<main>
+<section class="panel editorpanel">
+  <div class="row between"><h2> SCRIPT EDITOR</h2><span class="muted" id="count">1 line</span></div>
+  <input id="filename" aria-label="Script name" value="main.lua" maxlength="50">
+  <div style="height:9px"></div>
+  <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off">-- REDLINE Lua workspace
+-- Write Lua for an environment that explicitly supports it.
+
+print("Hello from REDLINE!")</textarea>
+  <div class="row" style="margin-top:10px">
+    <button class="primary" id="save">Save script</button>
+    <button id="new">New tab</button>
+    <button id="copy">Copy code</button>
+    <button id="download">Export .lua</button>
+  </div>
+  <p class="muted">REDLINE stores drafts on this device in this browser. Export a .lua file to move a script elsewhere.</p>
+</section>
+<aside class="panel">
+  <h2>MY SCRIPTS</h2>
+  <div class="scripts" id="scripts"></div>
+  <div class="row" style="margin-top:10px"><button class="small" id="import">Import .lua</button><input id="file" type="file" accept=".lua,.txt,text/plain" hidden></div>
+</aside>
+<section class="panel">
+  <div class="row between"><h2>CONSOLE</h2><button class="small" id="clear">Clear</button></div>
+  <div id="console">REDLINE ready.
+This app edits and organizes Lua files. It does not inject into or execute code inside Roblox.</div>
+  <div class="notice" style="margin-top:12px">Execution note: this iPad app is an editor and script manager, not a Roblox executor. Roblox on iOS does not offer a supported way for third-party apps to inject scripts into live games. Use Roblox Studio or a game's officially provided scripting tools for execution.</div>
+</section>
+</main>
+<footer>REDLINE v1.0 · Your scripts stay in this browser unless you export them.</footer>
+<script>
+const $=id=>document.getElementById(id), KEY='redline-scripts-v1';
+let scripts=JSON.parse(localStorage.getItem(KEY)||'[]'), current=null;
+function log(s){$('console').textContent += '\\n'+s;$('console').scrollTop=$('console').scrollHeight}
+function persist(){localStorage.setItem(KEY,JSON.stringify(scripts));render()}
+function render(){
+ $('scripts').innerHTML='';
+ if(!scripts.length){let p=document.createElement('p');p.className='muted';p.textContent='No saved scripts yet.';$('scripts').append(p)}
+ scripts.forEach((s,i)=>{let wrap=document.createElement('div');wrap.className='scriptitem';let b=document.createElement('button');b.className='small';b.textContent=s.name;b.onclick=()=>load(i);let d=document.createElement('button');d.className='small';d.textContent='×';d.setAttribute('aria-label','Delete '+s.name);d.onclick=()=>{if(confirm('Delete '+s.name+'?')){scripts.splice(i,1);persist()}};wrap.append(b,d);$('scripts').append(wrap)})
+}
+function save(){let name=$('filename').value.trim()||'untitled.lua';if(!name.endsWith('.lua'))name+='.lua';let code=$('editor').value;let i=scripts.findIndex(s=>s.name===name);if(i<0)scripts.push({name,code});else scripts[i].code=code;current=name;persist();log('Saved '+name)}
+function load(i){let s=scripts[i];$('filename').value=s.name;$('editor').value=s.code;current=s.name;updateCount();log('Opened '+s.name)}
+function updateCount(){$('count').textContent=$('editor').value.split('\\n').length+' lines'}
+$('editor').addEventListener('input',updateCount);$('save').onclick=save;
+$('new').onclick=()=>{$('filename').value='untitled.lua';$('editor').value='-- New Lua script\\n';current=null;updateCount();log('New draft opened')};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('editor').value);log('Copied code to clipboard')}catch(e){$('editor').select();log('Select and copy the highlighted code') }};
+$('download').onclick=()=>{let blob=new Blob([$('editor').value],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=$('filename').value||'script.lua';a.click();URL.revokeObjectURL(a.href);log('Exported '+a.download)};
+$('clear').onclick=()=>$('console').textContent='Console cleared.';
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;$('filename').value=f.name;$('editor').value=await f.text();updateCount();log('Imported '+f.name);e.target.value=''};
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();updateCount();
+</script>
+</body></html>
